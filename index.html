@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>রূপকথার পাঠশালা</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#5ec8f2">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+body{font-family:"Baloo Da 2","Comic Sans MS",sans-serif;background:#bfeaff;color:#27305c;min-height:100vh;
+padding:env(safe-area-inset-top) 12px calc(96px + env(safe-area-inset-bottom));text-align:center}
+h1{font-size:28px;padding:14px 0}
+#grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:600px;margin:auto}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.block{aspect-ratio:1;border-radius:22px;font-size:min(22vw,110px);font-weight:800;color:#fff;box-shadow:0 7px 0 rgba(0,0,0,.2)}
+.block:active,.rhyme:active{transform:translateY(5px);box-shadow:none}
+.rhyme{grid-column:1/-1;background:#fff;border-radius:22px;padding:16px;font-size:20px;box-shadow:0 6px 0 #7bb8d6;white-space:pre-line;line-height:1.5}
+.rhyme b{display:block;font-size:23px;color:#d6336c}
+.rhyme.on{background:#fff3b0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#7ed957}
+nav button{flex:1;background:#fff;border-radius:18px;padding:10px 2px;font-size:17px;font-weight:800}
+nav button.on{background:#ffd23f}
+#card{position:fixed;inset:0;background:#fff8d6;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+#card.show{display:flex}
+#big{font-size:min(40vw,200px);font-weight:800;line-height:1.1}
+#pic{font-size:min(30vw,150px);min-height:1.3em;max-width:100%;word-break:break-all}
+#pic.pop{animation:pop .5s}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.2)}}
+#word{font-size:34px;font-weight:800;min-height:1.6em}
+#close{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:64px;height:64px;border-radius:50%;background:#ff5d5d;color:#fff;font-size:30px}
+.arrow{background:#fff;border-radius:22px;font-size:40px;padding:12px;box-shadow:0 6px 0 #7bb8d6}
+.arrow:disabled{opacity:.3}
+</style>
+</head>
+<body>
+<h1>🌈 রূপকথার পাঠশালা</h1>
+<main id="grid"></main>
+<nav>
+<button data-t="abc">🔤 ABC</button><button data-t="num">🔢 123</button>
+<button data-t="en">🎵 Rhymes</button><button data-t="bn">🌙 ছড়া</button>
+</nav>
+<div id="card"><button id="close">✖</button><div id="big"></div><div id="pic"></div><div id="word"></div></div>
+<script>
+const letters="Apple 🍎,Ball ⚽,Cat 🐱,Dog 🐶,Elephant 🐘,Fish 🐟,Grapes 🍇,House 🏠,Ice cream 🍦,Juice 🧃,Kite 🪁,Lion 🦁,Monkey 🐵,Nose 👃,Orange 🍊,Parrot 🦜,Queen 👸,Rabbit 🐰,Sun ☀️,Tiger 🐯,Umbrella ☂️,Van 🚐,Watch ⌚,Xylophone 🎶,Yo-yo 🪀,Zebra 🦓".split(",");
+const nums="One,Two,Three,Four,Five,Six,Seven,Eight,Nine,Ten".split(",");
+const rhymes={
+en:[["Twinkle Twinkle","Twinkle, twinkle, little star,\nHow I wonder what you are!\nUp above the world so high,\nLike a diamond in the sky."],
+["Baa Baa Black Sheep","Baa, baa, black sheep,\nHave you any wool?\nYes sir, yes sir,\nThree bags full."],
+["Humpty Dumpty","Humpty Dumpty sat on a wall,\nHumpty Dumpty had a great fall.\nAll the king's horses and all the king's men\nCouldn't put Humpty together again."],
+["Mary Had a Little Lamb","Mary had a little lamb,\nIts fleece was white as snow.\nAnd everywhere that Mary went,\nThe lamb was sure to go."],
+["Hickory Dickory Dock","Hickory dickory dock,\nThe mouse ran up the clock.\nThe clock struck one,\nThe mouse ran down,\nHickory dickory dock."]],
+bn:[["আয় আয় চাঁদ মামা","আয় আয় চাঁদ মামা, টিপ দিয়ে যা,\nচাঁদের কপালে চাঁদ টিপ দিয়ে যা।"],
+["আতা গাছে তোতা পাখি","আতা গাছে তোতা পাখি,\nডালিম গাছে মউ।\nএত ডাকি তবু কথা\nকও না কেন বউ?"],
+["খোকা ঘুমালো","খোকা ঘুমালো, পাড়া জুড়ালো,\nবর্গি এলো দেশে।\nবুলবুলিতে ধান খেয়েছে,\nখাজনা দেব কিসে?"],
+["নোটন নোটন পায়রাগুলি","নোটন নোটন পায়রাগুলি\nঝোটন বেঁধেছে,\nওপারেতে ছেলেমেয়ে\nনাইতে নেমেছে।"],
+["বৃষ্টি পড়ে","বৃষ্টি পড়ে টাপুর টুপুর,\nনদে এলো বান।\nশিব ঠাকুরের বিয়ে হলো,\nতিন কন্যে দান।"]]};
+const $=id=>document.getElementById(id);
+const colors=["#ff5d5d","#ff9f1c","#2ec4b6","#4d7cff","#a463f2","#f25fa8"];
+let player;
+const native=window.Android;
+function stop(){if(native)native.stop();else if(window.speechSynthesis)speechSynthesis.cancel();if(player){player.pause();player=null}}
+function say(text,lang,file,done){
+  stop();
+  const tts=()=>{if(native)return native.speak(text,lang);const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=.75;u.pitch=1.15;u.onend=done;speechSynthesis.speak(u)};
+  if(!file)return tts();
+  // নিজের রেকর্ড করা mp3 থাকলে সেটা বাজবে, না থাকলে ফোনের ভয়েস
+  player=new Audio(file);player.onended=done;player.onerror=tts;player.play().catch(()=>{});
+}
+function openCard(big,word,pic,color){
+  let step=0;
+  $("card").classList.add("show");
+  $("big").textContent=big;$("big").style.color=color;
+  $("pic").textContent=$("word").textContent="";
+  const tap=()=>{
+    $("pic").classList.remove("pop");void $("pic").offsetWidth;
+    if(step++%2==0){$("pic").textContent=$("word").textContent="";say(word?big:nums[big-1],"en-US",String(big).toLowerCase()+".mp3")}
+    else{
+      $("pic").classList.add("pop");
+      if(word){$("pic").textContent=pic;$("word").textContent=big+" for "+word;say(big+" for "+word,"en-US",big.toLowerCase()+"2.mp3")}
+      else{$("pic").textContent="⭐".repeat(big);$("word").textContent=nums[big-1];say(nums.slice(0,big).join(", "),"en-US",big+"c.mp3")}
+      if(!word)$("pic").style.fontSize="48px";
+    }
+  };
+  $("pic").style.fontSize="";
+  $("card").onclick=tap;tap();
+}
+$("close").onclick=e=>{e.stopPropagation();stop();$("card").classList.remove("show")};
+function show(t,page=0){
+  stop();
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));
+  const g=$("grid");g.innerHTML="";
+  const add=(cls,html)=>{const b=document.createElement("button");b.className=cls;b.innerHTML=html;g.append(b);return b};
+  if(t=="abc"||t=="num"){
+    const total=t=="abc"?26:10;
+    for(let i=page*4;i<Math.min(total,page*4+4);i++){
+      const big=t=="abc"?String.fromCharCode(65+i):i+1,c=colors[i%6];
+      const b=add("block",big);b.style.background=c;
+      const [word,pic]=t=="abc"?[letters[i].slice(0,letters[i].lastIndexOf(" ")),letters[i].split(" ").pop()]:[];
+      b.onclick=()=>openCard(big,word,pic,c);
+    }
+    [["⬅️",-1],["➡️",1]].forEach(([icon,d])=>{const a=add("arrow",icon);a.style.gridColumn=d<0?1:2;a.style.gridRow=3;
+      a.disabled=page+d<0||(page+d)*4>=total;a.onclick=()=>show(t,page+d)});
+  }else rhymes[t].forEach(([name,text],i)=>{
+    const b=add("rhyme","<b>🔊 "+name+"</b>"+text);
+    b.onclick=()=>{document.querySelectorAll(".on.rhyme").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+      say(text,t=="en"?"en-US":"bn-IN",t+(i+1)+".mp3",()=>b.classList.remove("on"))};
+  });
+  scrollTo(0,0);
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.t));
+show("abc");
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
